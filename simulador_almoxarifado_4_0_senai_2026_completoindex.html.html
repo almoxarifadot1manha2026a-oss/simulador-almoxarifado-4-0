@@ -1,0 +1,815 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador Almoxarifado 4.0 | SENAI 2026</title>
+  <style>
+    :root{
+      --bg:#07111f;
+      --panel:#0f1b2d;
+      --card:#132238;
+      --card2:#162844;
+      --text:#ecf2ff;
+      --muted:#98a8c2;
+      --line:#263855;
+      --accent:#f59e0b;
+      --accent2:#22c55e;
+      --danger:#ef4444;
+      --info:#60a5fa;
+      --shadow: 0 22px 50px rgba(0,0,0,.34);
+      --radius: 22px;
+      --cat-color:#f59e0b;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: radial-gradient(circle at top left, rgba(245,158,11,.12), transparent 26%),
+                  radial-gradient(circle at bottom right, rgba(34,197,94,.10), transparent 26%),
+                  linear-gradient(180deg, #08111e 0%, #091522 100%);
+      color:var(--text);
+      min-height:100vh;
+    }
+    .wrap{max-width:1200px;margin:0 auto;padding:24px}
+    .hero{
+      display:grid;grid-template-columns:1.15fr .85fr;gap:18px;align-items:stretch
+    }
+    @media (max-width: 960px){.hero{grid-template-columns:1fr}}
+    .panel,.card{
+      background: linear-gradient(180deg, rgba(19,34,56,.96), rgba(12,21,35,.96));
+      border:1px solid var(--line);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+    }
+    .panel{padding:22px}
+    h1,h2,h3{margin:0 0 12px;font-weight:800;letter-spacing:-.03em}
+    h1{font-size:clamp(2rem,4vw,4rem);line-height:1.02}
+    .lead{color:var(--muted);font-size:1.02rem;line-height:1.5}
+    .badge{
+      display:inline-flex;align-items:center;gap:8px;
+      background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.25);
+      color:#ffd28d;border-radius:999px;padding:8px 12px;font-size:.82rem;font-weight:700;
+    }
+    .grid{display:grid;gap:14px}
+    .grid.cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .grid.cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .grid.cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+    @media (max-width: 960px){.grid.cols-4,.grid.cols-3,.grid.cols-2{grid-template-columns:1fr 1fr}}
+    @media (max-width: 640px){.grid.cols-4,.grid.cols-3,.grid.cols-2{grid-template-columns:1fr}}
+    .stat,.mini,.chip,.btn,.opt,.list-item{
+      border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.02)
+    }
+    .stat{padding:14px}
+    .stat strong{display:block;font-size:1.05rem}
+    .muted{color:var(--muted)}
+    .controls{display:grid;gap:14px}
+    .section-title{font-size:1rem;color:#dce8ff;margin-bottom:8px}
+    .chip-row{display:flex;flex-wrap:wrap;gap:10px}
+    .chip{
+      padding:10px 12px;cursor:pointer;user-select:none;
+      display:inline-flex;align-items:center;gap:8px;
+      color:var(--text);
+      transition:.18s transform,.18s border-color,.18s background,.18s opacity;
+    }
+    .chip:hover{transform:translateY(-1px);border-color:rgba(245,158,11,.4)}
+    .chip.active{background:rgba(245,158,11,.14);border-color:rgba(245,158,11,.4)}
+    .chip .dot{width:10px;height:10px;border-radius:999px;background:var(--cat-color)}
+    .btn{
+      padding:14px 16px;cursor:pointer;color:var(--text);
+      font-weight:700;transition:.18s transform,.18s border-color,.18s background;
+      background:rgba(255,255,255,.02);
+    }
+    .btn:hover{transform:translateY(-1px);border-color:rgba(96,165,250,.45)}
+    .btn.primary{
+      background:linear-gradient(135deg, #f59e0b, #d97706);
+      color:#111827;border:none
+    }
+    .btn.good{background:linear-gradient(135deg,#22c55e,#16a34a);color:#06110a;border:none}
+    .btn.warn{background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff;border:none}
+    .btn.ghost{background:transparent}
+    .seg{display:flex;flex-wrap:wrap;gap:10px}
+    .seg .btn.selected{background:rgba(96,165,250,.15);border-color:rgba(96,165,250,.5)}
+    input,select{
+      width:100%;background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:14px;
+      color:var(--text);padding:14px 14px;font-size:1rem;outline:none
+    }
+    input:focus,select:focus{border-color:rgba(245,158,11,.7)}
+    .layout{display:grid;grid-template-columns:1fr 320px;gap:18px;margin-top:18px}
+    @media (max-width: 1100px){.layout{grid-template-columns:1fr}}
+    .sidebar{display:grid;gap:18px}
+    .box{padding:18px}
+    .progress{
+      height:10px;border-radius:999px;background:#0b1626;border:1px solid var(--line);overflow:hidden
+    }
+    .bar{height:100%;background:linear-gradient(90deg,#f59e0b,#fbbf24);width:0%}
+    .question-card{padding:22px}
+    .question-text{font-size:1.35rem;line-height:1.35;margin:4px 0 18px}
+    .opt{
+      width:100%;text-align:left;padding:14px 14px;cursor:pointer;color:var(--text);
+      display:flex;align-items:flex-start;gap:12px;transition:.18s transform,.18s border-color,.18s background
+    }
+    .opt:hover:not(:disabled){transform:translateX(3px);border-color:rgba(245,158,11,.45)}
+    .opt .letter{
+      min-width:32px;height:32px;border-radius:10px;display:grid;place-items:center;
+      background:rgba(255,255,255,.05);border:1px solid var(--line);font-weight:800
+    }
+    .opt.correct{border-color:rgba(34,197,94,.55);background:rgba(34,197,94,.11)}
+    .opt.wrong{border-color:rgba(239,68,68,.55);background:rgba(239,68,68,.11)}
+    .opt.selected{border-color:rgba(245,158,11,.55);background:rgba(245,158,11,.10)}
+    .opt:disabled{cursor:default;opacity:.95}
+    .summary-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+    @media (max-width: 760px){.summary-grid{grid-template-columns:1fr 1fr}}
+    .result-pill{
+      display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;
+      border:1px solid var(--line);background:rgba(255,255,255,.02);font-weight:700;font-size:.88rem
+    }
+    .result-card,.rank-card,.cert-card,.review-card{
+      padding:18px;border:1px solid var(--line);border-radius:18px;background:rgba(255,255,255,.02)
+    }
+    .result-card.good{border-left:4px solid var(--accent2)}
+    .result-card.bad{border-left:4px solid var(--danger)}
+    .explain{margin-top:12px;padding:14px;border-radius:14px;background:rgba(96,165,250,.10);border:1px solid rgba(96,165,250,.20)}
+    .hidden{display:none !important}
+    .timer{
+      font-size:1.4rem;font-weight:900
+    }
+    .rank-list,.review-list{display:grid;gap:10px}
+    .rank-item,.review-item{padding:12px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.02)}
+    .cert-card{
+      background:
+        radial-gradient(circle at top left, rgba(245,158,11,.16), transparent 24%),
+        radial-gradient(circle at bottom right, rgba(34,197,94,.10), transparent 24%),
+        rgba(255,255,255,.02);
+    }
+    .cert-seal{
+      width:108px;height:108px;border-radius:50%;
+      border:4px solid rgba(245,158,11,.7);display:grid;place-items:center;
+      color:#ffd28d;font-weight:900;font-size:1rem;margin-left:auto;margin-right:auto
+    }
+    .bar-cat{height:10px;border-radius:999px;background:rgba(255,255,255,.06);overflow:hidden}
+    .bar-cat > span{display:block;height:100%;width:0%;background:var(--cat-color)}
+    .print-only{display:none}
+    @media print{
+      body{background:#fff;color:#111}
+      .no-print{display:none !important}
+      .print-only{display:block}
+      .cert-card{box-shadow:none;border:1px solid #ddd;color:#111;background:#fff !important}
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div class="panel">
+      <span class="badge">SENAI • Simulador Profissional • 2026</span>
+      <h1>Almoxarifado 4.0<br>com milhares de questões</h1>
+      <p class="lead">
+        Questões mescladas, sorteio aleatório, cronômetro, ranking salvo no navegador e certificado de aprovação.
+      </p>
+
+      <div class="grid cols-4" style="margin-top:18px">
+        <div class="stat"><strong id="bankCount">0+</strong><span class="muted">questões geradas</span></div>
+        <div class="stat"><strong>24</strong><span class="muted">categorias</span></div>
+        <div class="stat"><strong id="rankingCount">0</strong><span class="muted">registros no ranking</span></div>
+        <div class="stat"><strong>70%</strong><span class="muted">mínimo p/ certificado</span></div>
+      </div>
+
+      <div class="controls" style="margin-top:18px">
+        <div>
+          <div class="section-title">Nome do participante</div>
+          <input id="playerName" placeholder="Digite seu nome para o ranking e certificado" />
+        </div>
+
+        <div>
+          <div class="section-title">Questões</div>
+          <div class="seg" id="countButtons">
+            <button class="btn selected" data-count="10" onclick="setCount(10)">10</button>
+            <button class="btn" data-count="20" onclick="setCount(20)">20</button>
+            <button class="btn" data-count="50" onclick="setCount(50)">50</button>
+            <button class="btn" data-count="100" onclick="setCount(100)">100</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="section-title">Cronômetro</div>
+          <div class="seg" id="timerButtons">
+            <button class="btn selected" data-time="0" onclick="setTimer(0)">Sem limite</button>
+            <button class="btn" data-time="15" onclick="setTimer(15)">15 min</button>
+            <button class="btn" data-time="30" onclick="setTimer(30)">30 min</button>
+            <button class="btn" data-time="60" onclick="setTimer(60)">60 min</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="section-title">Categorias</div>
+          <div class="chip-row" id="categoryChips"></div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
+            <button class="btn ghost" onclick="selectAllCategories()">Selecionar todas</button>
+            <button class="btn ghost" onclick="clearCategories()">Limpar</button>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+          <button class="btn primary" onclick="startQuiz()">Iniciar simulado</button>
+          <button class="btn" onclick="toggleMixMode()" id="mixBtn">Mescla automática: ligada</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar">
+      <div class="panel box">
+        <h3>Banco atual</h3>
+        <p class="muted" id="bankPreview">Selecione categorias para ver a quantidade disponível.</p>
+        <div class="progress"><div class="bar" id="bankBar"></div></div>
+      </div>
+
+      <div class="panel box">
+        <h3>Ranking</h3>
+        <div class="rank-list" id="rankingPreview"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="layout no-print" style="display:none" id="quizArea">
+    <div class="card question-card">
+      <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center">
+        <div>
+          <div class="muted" id="qCounter">Questão 1/10</div>
+          <div class="result-pill" id="currentCategoryPill">Categoria</div>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <div class="result-pill">Acertos: <span id="goodCount">0</span></div>
+          <div class="result-pill">Erros: <span id="badCount">0</span></div>
+          <div class="result-pill">Tempo: <span class="timer" id="timerDisplay">--:--</span></div>
+        </div>
+      </div>
+
+      <div style="margin:16px 0">
+        <div class="progress"><div class="bar" id="progressBar"></div></div>
+      </div>
+
+      <div class="question-text" id="questionText">Carregando...</div>
+      <div class="grid" id="optionsArea"></div>
+
+      <div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:18px">
+        <button class="btn" onclick="skipQuestion()" id="skipBtn">Pular</button>
+        <button class="btn primary" onclick="nextQuestion()" id="nextBtn" disabled>Próxima</button>
+      </div>
+    </div>
+
+    <div class="sidebar">
+      <div class="panel box">
+        <h3>Resumo por categoria</h3>
+        <div id="liveCategoryStats" class="grid" style="gap:12px"></div>
+      </div>
+
+      <div class="panel box">
+        <h3>Recursos</h3>
+        <div class="grid">
+          <button class="btn" onclick="showReview()">Revisar respostas</button>
+          <button class="btn" onclick="restartToHome()">Voltar ao início</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="resultsArea" class="hidden" style="margin-top:18px">
+    <div class="panel">
+      <div class="summary-grid">
+        <div class="stat"><strong id="finalScore">0%</strong><span class="muted">desempenho</span></div>
+        <div class="stat"><strong id="finalGood">0</strong><span class="muted">corretas</span></div>
+        <div class="stat"><strong id="finalBad">0</strong><span class="muted">incorretas</span></div>
+        <div class="stat"><strong id="finalTime">00:00</strong><span class="muted">tempo usado</span></div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">
+        <button class="btn good" onclick="restartQuiz()">Novo simulado</button>
+        <button class="btn" onclick="toggleReviewPanel()">Ver gabarito</button>
+        <button class="btn" onclick="showCertificate()">Certificado</button>
+        <button class="btn" onclick="window.print()">Imprimir</button>
+      </div>
+      <div class="explain" id="passMsg" style="margin-top:16px"></div>
+    </div>
+
+    <div class="layout" style="margin-top:18px">
+      <div class="panel box">
+        <h3>Desempenho por categoria</h3>
+        <div id="categoryBreakdown" class="grid" style="gap:12px"></div>
+      </div>
+      <div class="sidebar">
+        <div class="panel box">
+          <h3>Ranking atualizado</h3>
+          <div class="rank-list" id="rankingList"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="reviewPanel" class="hidden panel box" style="margin-top:18px">
+      <h3>Gabarito comentado</h3>
+      <div id="reviewList" class="review-list"></div>
+    </div>
+
+    <div id="certificatePanel" class="hidden cert-card panel box" style="margin-top:18px">
+      <div class="cert-seal">CERT</div>
+      <h2 style="text-align:center;margin-top:10px">Certificado de Aprovação</h2>
+      <p style="text-align:center" class="muted">Simulador Almoxarifado 4.0 • SENAI 2026</p>
+      <div style="display:grid;gap:10px;max-width:760px;margin:18px auto 0">
+        <div class="stat" style="text-align:center">
+          <strong id="certName">Participante</strong>
+          <span class="muted">Nome</span>
+        </div>
+        <div class="grid cols-3">
+          <div class="stat" style="text-align:center"><strong id="certScore">0%</strong><span class="muted">Nota final</span></div>
+          <div class="stat" style="text-align:center"><strong id="certDate">--/--/----</strong><span class="muted">Data</span></div>
+          <div class="stat" style="text-align:center"><strong id="certMode">Mesclado</strong><span class="muted">Modo</span></div>
+        </div>
+      </div>
+      <p style="text-align:center;margin-top:16px">Aprovado por desempenho mínimo de 70%.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+const BANK_DATA = {"NR-01": {"label": "NR-1", "tag": "nr", "color": "#60a5fa", "concepts": [{"title": "GRO e PGR", "correct": "Gerenciar riscos ocupacionais por meio de um programa formal e documentado", "wrongs": ["Apenas registrar acidentes em planilha", "Substituir todas as NRs", "Emitir nota fiscal de EPI"], "explanation": "A NR-1 estrutura o Gerenciamento de Riscos Ocupacionais e o PGR como base da prevenção nas organizações."}, {"title": "inventário de riscos", "correct": "Mapear perigos, avaliar riscos e registrar as exposições ocupacionais", "wrongs": ["Classificar produtos por validade", "Contar apenas máquinas do almoxarifado", "Definir salários dos trabalhadores"], "explanation": "O inventário de riscos organiza o reconhecimento dos perigos e das exposições para orientar o controle."}, {"title": "plano de ação", "correct": "Definir medidas, prazos e responsáveis para controlar os riscos", "wrongs": ["Autorizar horas extras", "Trocar o layout da empresa sem análise", "Emitir advertências disciplinares"], "explanation": "O plano de ação detalha o que será feito, por quem e em que prazo para reduzir riscos ocupacionais."}, {"title": "capacitação", "correct": "Garantir treinamento adequado antes e durante a execução das atividades", "wrongs": ["Eliminar a necessidade de supervisão", "Servir apenas para novos contratados sem repetição", "Substituir o manual da máquina"], "explanation": "A NR-1 reforça a necessidade de capacitação compatível com a atividade e com os riscos existentes."}, {"title": "emergências", "correct": "Preparar respostas para situações anormais e de risco grave", "wrongs": ["Aumentar a produção em picos de demanda", "Reduzir o tamanho do estoque", "Eliminar a inspeção de rotina"], "explanation": "O gerenciamento de riscos também considera cenários de emergência e procedimentos de resposta."}]}, "NR-05": {"label": "NR-5", "tag": "nr", "color": "#60a5fa", "concepts": [{"title": "CIPA", "correct": "Atuar na prevenção de acidentes e doenças relacionadas ao trabalho", "wrongs": ["Controlar o ponto eletrônico", "Emitir laudos de máquinas", "Substituir o SESMT"], "explanation": "A CIPA é uma comissão voltada à prevenção e à promoção de ambientes de trabalho mais seguros."}, {"title": "eleição e mandato", "correct": "Ter processo eleitoral e mandato conforme a norma", "wrongs": ["Ser nomeada apenas pela direção", "Não precisar de representantes", "Depender de votação do fornecedor"], "explanation": "A composição da CIPA envolve representantes indicados e eleitos, com regras próprias de mandato e eleição."}, {"title": "SIPAT", "correct": "Promover a Semana Interna de Prevenção de Acidentes do Trabalho", "wrongs": ["Trocar equipamentos antigos por novos", "Fiscalizar folha de pagamento", "Medir temperatura do armazém"], "explanation": "A SIPAT é uma ação educativa usada para fortalecer a cultura de prevenção."}, {"title": "mapa de riscos", "correct": "Identificar visualmente os riscos existentes no ambiente de trabalho", "wrongs": ["Classificar as notas fiscais por fornecedor", "Calcular frete de transporte", "Definir preço de venda"], "explanation": "O mapa de riscos ajuda a visualizar os perigos presentes em cada setor."}, {"title": "participação dos trabalhadores", "correct": "Estimular a colaboração na prevenção de acidentes", "wrongs": ["Restringir decisões apenas à alta gestão", "Eliminar o diálogo sobre segurança", "Ignorar sugestões de melhoria"], "explanation": "A CIPA funciona melhor quando há participação ativa dos trabalhadores e da gestão."}]}, "NR-06": {"label": "NR-6", "tag": "nr", "color": "#60a5fa", "concepts": [{"title": "fornecimento gratuito", "correct": "O empregador deve fornecer EPI adequado sem custo ao trabalhador", "wrongs": ["O trabalhador deve comprar seu próprio EPI", "O sindicato deve fornecer o material", "O fornecedor só entrega mediante pagamento do empregado"], "explanation": "A NR-6 determina que o empregador forneça o EPI adequado, sem ônus ao trabalhador."}, {"title": "CA", "correct": "Comprovar que o EPI foi aprovado para uso", "wrongs": ["Controlar acesso ao almoxarifado", "Certificar a produção da empresa", "Autorizar hora extra"], "explanation": "O Certificado de Aprovação identifica que o EPI atende aos requisitos mínimos para proteção."}, {"title": "uso correto", "correct": "Utilizar o EPI conforme treinamento e finalidade de proteção", "wrongs": ["Emprestar para qualquer colega sem controle", "Usar apenas quando quiser", "Misturar com ferramentas de outra função"], "explanation": "O uso correto depende de treinamento, ajuste adequado e observância das instruções do fabricante."}, {"title": "substituição", "correct": "Trocar o EPI danificado, extraviado ou impróprio para uso", "wrongs": ["Esperar o fim do mês para analisar", "Reparar com fita adesiva e seguir usando", "Continuar o uso mesmo com falha evidente"], "explanation": "Sempre que houver dano ou perda de eficiência, o EPI deve ser substituído imediatamente."}, {"title": "responsabilidade do empregado", "correct": "Usar e conservar o EPI conforme orientação recebida", "wrongs": ["Decidir sozinho se vai usar ou não", "Levar o EPI para casa como propriedade pessoal", "Autorizar terceiros a usar"], "explanation": "Além do fornecimento pelo empregador, o trabalhador deve usar corretamente e zelar pelo EPI recebido."}]}, "NR-07": {"label": "NR-7", "tag": "nr", "color": "#60a5fa", "concepts": [{"title": "PCMSO", "correct": "Promover e preservar a saúde dos trabalhadores", "wrongs": ["Controlar apenas o estoque de EPIs", "Gerenciar rotas de caminhões", "Definir o preço do frete"], "explanation": "O PCMSO organiza o acompanhamento médico ocupacional para proteger a saúde dos trabalhadores."}, {"title": "exames ocupacionais", "correct": "Realizar admissionais, periódicos, retorno, mudança de risco e demissionais", "wrongs": ["Fazer só exame admissional", "Exigir exame apenas em férias", "Substituir o inventário de riscos"], "explanation": "A NR-7 prevê diferentes exames ao longo do vínculo para acompanhar a saúde do trabalhador."}, {"title": "monitoramento médico", "correct": "Acompanhar efeitos da exposição aos riscos ocupacionais", "wrongs": ["Avaliar somente a produtividade", "Revisar o layout do almoxarifado", "Controlar o consumo de papel"], "explanation": "O PCMSO identifica precocemente alterações de saúde associadas ao trabalho."}, {"title": "integração com PGR", "correct": "Usar as informações do gerenciamento de riscos para direcionar o acompanhamento médico", "wrongs": ["Substituir o PGR por formulários", "Ignorar os riscos do ambiente", "Depender apenas de queixas informais"], "explanation": "O PCMSO e o PGR se complementam: o primeiro acompanha a saúde; o segundo, os riscos."}, {"title": "exames de retorno ao trabalho", "correct": "Verificar aptidão após afastamento por motivo de saúde ou acidente", "wrongs": ["Ser opcional após licença", "Ocorre apenas em troca de uniforme", "Não precisa de avaliação médica"], "explanation": "O exame de retorno ajuda a confirmar se o trabalhador pode reassumir suas atividades com segurança."}]}, "NR-10": {"label": "NR-10", "tag": "nr", "color": "#60a5fa", "concepts": [{"title": "desenergização", "correct": "Retirar a energia do circuito antes da intervenção", "wrongs": ["Trabalhar energizado sempre que possível", "Desligar apenas o painel visual", "Aumentar a tensão para testar"], "explanation": "A desenergização é uma medida central de segurança em serviços elétricos."}, {"title": "trabalhador autorizado", "correct": "Ser qualificado, capacitado ou habilitado e formalmente autorizado", "wrongs": ["Ser qualquer funcionário disponível", "Ter apenas crachá", "Usar luva comum como prova"], "explanation": "A NR-10 exige critérios de formação e autorização para atuar em instalações elétricas."}, {"title": "proteção coletiva", "correct": "Aplicar medidas coletivas antes do uso de EPI", "wrongs": ["Trocar o aterramento por fita isolante", "Dispensar sinalização", "Confiar apenas na experiência"], "explanation": "A NR-10 prioriza medidas de proteção coletiva, como barreiras, bloqueios e seccionamento."}, {"title": "treinamento", "correct": "Exigir capacitação específica para atividades com eletricidade", "wrongs": ["Permitir início imediato sem orientação", "Fazer curso somente após acidente", "Treinar apenas por mensagem"], "explanation": "O treinamento é obrigatório e deve ser compatível com os riscos da atividade elétrica."}, {"title": "perigo elétrico", "correct": "Reconhecer risco de choque, arco elétrico e queimaduras", "wrongs": ["Considerar apenas queda de materiais", "Limitar-se ao ruído", "Tratar como risco administrativo"], "explanation": "A NR-10 trata dos perigos específicos da eletricidade, incluindo choque e arco elétrico."}]}, "NR-11": {"label": "NR-11", "tag": "nr", "color": "#60a5fa", "concepts": [{"title": "transporte de materiais", "correct": "Usar procedimentos seguros para movimentar cargas", "wrongs": ["Armazenar tudo no chão", "Ignorar a capacidade do equipamento", "Mover carga sem planejamento"], "explanation": "A NR-11 trata da movimentação, armazenagem e manuseio de materiais com segurança."}, {"title": "empilhadeira", "correct": "Operar somente por trabalhador treinado e autorizado", "wrongs": ["Ser conduzida por qualquer visitante", "Dispensar inspeção", "Circular sem carga máxima definida"], "explanation": "A operação segura de empilhadeiras depende de treinamento, autorização e inspeção."}, {"title": "empilhamento", "correct": "Respeitar estabilidade, altura e limites de carga", "wrongs": ["Empilhar sem base nivelada", "Impor altura indefinida", "Usar somente a vontade do operador"], "explanation": "O empilhamento seguro evita tombamento e danos ao material e aos trabalhadores."}, {"title": "sinalização", "correct": "Definir rotas e áreas de circulação com clareza", "wrongs": ["Misturar pedestres e veículos sem regra", "Deixar corredores livres apenas em auditoria", "Usar placas apenas decorativas"], "explanation": "A sinalização ajuda a organizar o fluxo de materiais e a evitar acidentes."}, {"title": "armazenagem", "correct": "Organizar cargas de modo estável e acessível", "wrongs": ["Guardar itens pesados nas posições mais altas sem critério", "Bloquear acesso à saída", "Desconsiderar o peso dos volumes"], "explanation": "A armazenagem correta reduz riscos de queda, esmagamento e avarias."}]}, "NR-12": {"label": "NR-12", "tag": "nr", "color": "#60a5fa", "concepts": [{"title": "proteções em máquinas", "correct": "Isolar partes móveis e zonas de perigo", "wrongs": ["Aumentar a velocidade de giro", "Facilitar o acesso direto ao ponto de risco", "Substituir o manual por aviso verbal"], "explanation": "A NR-12 exige proteções para impedir contato com partes perigosas das máquinas."}, {"title": "parada de emergência", "correct": "Interromper rapidamente uma situação perigosa", "wrongs": ["Aumentar a produtividade", "Liberar o uso sem inspeção", "Substituir o treinamento"], "explanation": "O botão de emergência deve permitir parar a máquina em caso de risco."}, {"title": "intertravamento", "correct": "Impedir funcionamento quando a proteção está aberta", "wrongs": ["Acelerar a produção", "Ligar a máquina sem comando", "Trocar o EPI do operador"], "explanation": "O intertravamento é um recurso de segurança que bloqueia a operação em condição insegura."}, {"title": "manutenção segura", "correct": "Aplicar bloqueio e procedimentos antes da intervenção", "wrongs": ["Executar manutenção com a máquina energizada", "Retirar guardas sem controle", "Liberar acesso de qualquer pessoa"], "explanation": "A manutenção deve seguir procedimentos seguros e, quando aplicável, bloqueio e etiquetagem."}, {"title": "capacitação do operador", "correct": "Treinar antes do uso e sempre que houver mudanças relevantes", "wrongs": ["Treinar apenas uma vez na vida", "Substituir o manual por experiência", "Fazer treinamento só para gerentes"], "explanation": "A NR-12 exige capacitação compatível com a máquina, o processo e os riscos."}]}, "NR-17": {"label": "NR-17", "tag": "nr", "color": "#60a5fa", "concepts": [{"title": "ergonomia", "correct": "Adaptar o trabalho às características do trabalhador", "wrongs": ["Exigir postura igual para todos", "Aumentar a carga sem análise", "Ignorar a fadiga"], "explanation": "A NR-17 busca adequar o trabalho ao ser humano para reduzir desconforto e adoecimento."}, {"title": "postura", "correct": "Manter condições que reduzam sobrecarga muscular", "wrongs": ["Trabalhar sempre inclinado", "Sentar sem apoio por longos períodos", "Carregar peso sem técnica"], "explanation": "Postura adequada diminui riscos osteomusculares e cansaço excessivo."}, {"title": "levantamento de cargas", "correct": "Usar técnica e limites compatíveis com o corpo", "wrongs": ["Levantar sem dobrar os joelhos", "Carregar o máximo possível", "Evitar qualquer organização do espaço"], "explanation": "A NR-17 orienta a reduzir esforço e adotar práticas seguras para movimentação manual."}, {"title": "pausas", "correct": "Inserir interrupções para reduzir fadiga", "wrongs": ["Eliminar descanso", "Aumentar a pressão por produtividade", "Fazer pausa apenas em fiscalização"], "explanation": "As pausas ajudam a recuperar o organismo e melhorar a qualidade do trabalho."}, {"title": "postos de trabalho", "correct": "Adequar mobiliário, alcance e organização às tarefas", "wrongs": ["Usar mesa e cadeira sem ajuste", "Mantê-los em altura aleatória", "Ignorar a visibilidade"], "explanation": "O posto ergonômico considera alcance, postura, iluminação e conforto."}]}, "NR-23": {"label": "NR-23", "tag": "nr", "color": "#60a5fa", "concepts": [{"title": "proteção contra incêndios", "correct": "Preparar medidas para prevenir e combater fogo", "wrongs": ["Substituir a brigada por cartazes", "Deixar extintores sem acesso", "Usar apenas ventilação"], "explanation": "A NR-23 trata da proteção contra incêndios e da organização da resposta ao fogo."}, {"title": "saídas de emergência", "correct": "Manter rotas livres e desobstruídas", "wrongs": ["Bloquear corredor para armazenagem", "Permitir acúmulo de materiais", "Abrir apenas em simulado"], "explanation": "Rotas de fuga devem permanecer acessíveis para evacuação segura."}, {"title": "extintores", "correct": "Selecionar e posicionar corretamente os equipamentos de combate inicial", "wrongs": ["Usar qualquer extintor em qualquer fogo", "Esconder o equipamento", "Deixar sem manutenção"], "explanation": "A escolha do extintor depende do tipo de classe de incêndio e das condições do local."}, {"title": "alarme e alerta", "correct": "Comunicar rapidamente uma situação de incêndio", "wrongs": ["Avisar apenas depois de evacuar", "Usar sinal confuso", "Depender de mensagens informais"], "explanation": "O alarme organiza a evacuação e a atuação da brigada ou das equipes responsáveis."}, {"title": "simulado de abandono", "correct": "Treinar a evacuação e a organização em emergência", "wrongs": ["Esperar o incêndio real para testar", "Fazer só por obrigação documental", "Sem rota definida"], "explanation": "O simulado fortalece a cultura de prevenção e melhora a resposta das equipes."}]}, "NR-26": {"label": "NR-26", "tag": "nr", "color": "#60a5fa", "concepts": [{"title": "sinalização de segurança", "correct": "Usar sinais, cores e avisos para comunicação de risco", "wrongs": ["Pintar o ambiente sem padrão", "Misturar placas sem critério", "Ignorar áreas perigosas"], "explanation": "A NR-26 orienta a comunicação visual de riscos para facilitar prevenção e resposta."}, {"title": "GHS", "correct": "Padronizar a classificação e rotulagem de produtos químicos", "wrongs": ["Classificar somente por cor da embalagem", "Substituir a FISPQ", "Vigiar a produção"], "explanation": "O GHS traz critérios de comunicação de perigos químicos de forma padronizada."}, {"title": "cores de segurança", "correct": "Identificar locais, equipamentos e riscos de forma clara", "wrongs": ["Escolher cores ao acaso", "Usar apenas preto em tudo", "Pintar áreas de risco com a mesma cor do piso"], "explanation": "As cores ajudam a orientar circulação, perigo, atenção e equipamentos de combate."}, {"title": "rotulagem", "correct": "Informar perigos e cuidados no manuseio", "wrongs": ["Esconder dados do produto", "Usar apenas nome comercial", "Dispensar pictogramas"], "explanation": "A rotulagem comunica os riscos do produto químico e suas medidas de prevenção."}, {"title": "FISPQ", "correct": "Consultar informações de segurança do produto químico", "wrongs": ["Usar apenas para estoque", "Servir como nota fiscal", "Ser dispensável em qualquer situação"], "explanation": "A FISPQ orienta sobre perigos, armazenamento, EPIs e resposta a emergências químicas."}]}, "NR-33": {"label": "NR-33", "tag": "nr", "color": "#60a5fa", "concepts": [{"title": "espaço confinado", "correct": "Ambiente não projetado para ocupação contínua com meios limitados de entrada e saída", "wrongs": ["Qualquer sala pequena", "Somente almoxarifado fechado", "Área sem iluminação natural apenas"], "explanation": "A NR-33 define espaço confinado por características de acesso, ocupação e ventilação."}, {"title": "permissão de entrada", "correct": "Autorizar o trabalho com controles e condições verificadas", "wrongs": ["Permitir entrada verbal sem registro", "Dispensar análise atmosférica", "Liberar acesso a qualquer pessoa"], "explanation": "A PET organiza e formaliza as condições seguras para entrada em espaço confinado."}, {"title": "análise atmosférica", "correct": "Verificar oxigênio, inflamáveis e contaminantes", "wrongs": ["Contar somente o número de pessoas", "Medição de ruído apenas", "Avaliar a cor do ambiente"], "explanation": "A atmosfera precisa ser analisada antes e durante o trabalho em espaço confinado."}, {"title": "resgate", "correct": "Planejar resposta rápida para emergência", "wrongs": ["Deixar para improviso", "Chamar ajuda depois de entrar", "Usar apenas EPI comum"], "explanation": "A NR-33 exige preparação para resgate e emergência em espaços confinados."}, {"title": "capacitação", "correct": "Treinar trabalhadores autorizados, vigias e supervisores", "wrongs": ["Treinar somente o setor administrativo", "Fazer curso sem prática", "Dispensar reciclagem"], "explanation": "A atuação segura depende de formação específica e entendimento dos riscos."}]}, "NR-35": {"label": "NR-35", "tag": "nr", "color": "#60a5fa", "concepts": [{"title": "trabalho em altura", "correct": "Atividade acima de 2 metros com risco de queda", "wrongs": ["Qualquer tarefa em pé", "Somente trabalho em telhado", "Exclusivamente escada doméstica"], "explanation": "A NR-35 considera trabalho em altura toda atividade com diferença de nível superior a 2 metros e risco de queda."}, {"title": "análise de risco", "correct": "Identificar perigos e definir controles antes da atividade", "wrongs": ["Começar sem planejamento", "Confiar apenas na experiência", "Pular a inspeção do local"], "explanation": "Antes do trabalho em altura, a análise de risco é indispensável para reduzir a chance de acidente."}, {"title": "sistema de ancoragem", "correct": "Ponto ou conjunto de pontos para conexão do sistema de proteção", "wrongs": ["Qualquer gancho improvisado", "Somente uma corda qualquer", "Pintura de destaque na parede"], "explanation": "O ponto de ancoragem deve ser apropriado para suportar as cargas envolvidas no sistema de proteção."}, {"title": "capacitação", "correct": "Treinamento teórico e prático antes do início da atividade", "wrongs": ["Treino apenas por vídeo curto", "Aguardar acidente para aprender", "Dispensar reciclagem"], "explanation": "A capacitação em NR-35 é obrigatória e precisa ser compatível com a atividade executada."}, {"title": "resgate e emergência", "correct": "Preparar resposta rápida em caso de queda ou mal súbito", "wrongs": ["Deixar para depois", "Depender só do acaso", "Não informar ninguém"], "explanation": "A norma exige planejamento de resgate para reduzir danos após uma ocorrência em altura."}]}, "PGR": {"label": "PGR", "tag": "oper", "color": "#34d399", "concepts": [{"title": "processo de gerenciamento", "correct": "Organizar ações para prevenir e controlar riscos ocupacionais", "wrongs": ["Controlar apenas documentos", "Focar apenas em acidentes já ocorridos", "Substituir a gestão da empresa"], "explanation": "O PGR materializa o gerenciamento de riscos ocupacionais com ações coordenadas e contínuas."}, {"title": "inventário de riscos", "correct": "Registrar perigos, exposições e controles existentes", "wrongs": ["Listar apenas materiais de escritório", "Conferir notas fiscais", "Definir salários"], "explanation": "O inventário é parte central do PGR e orienta as prioridades de controle."}, {"title": "plano de ação do PGR", "correct": "Organizar prazos, responsáveis e medidas de controle", "wrongs": ["Trocar apenas a cor dos armários", "Fazer compras sem critério", "Ignorar a prioridade dos riscos"], "explanation": "O plano de ação transforma a avaliação de riscos em providências práticas."}, {"title": "melhoria contínua", "correct": "Rever e atualizar o gerenciamento de riscos periodicamente", "wrongs": ["Arquivar e nunca mais revisar", "Confiar em uma única inspeção", "Esperar auditoria externa"], "explanation": "O PGR exige acompanhamento e atualização conforme mudanças no processo e no ambiente."}, {"title": "documentação", "correct": "Manter registros acessíveis e coerentes com a realidade", "wrongs": ["Guardar tudo sem revisão", "Depender de memória oral", "Eliminar evidências de controle"], "explanation": "A documentação do PGR precisa refletir o que existe de fato no local de trabalho."}]}, "PCMSO": {"label": "PCMSO", "tag": "oper", "color": "#34d399", "concepts": [{"title": "saúde ocupacional", "correct": "Acompanhar e preservar a saúde do trabalhador", "wrongs": ["Controlar apenas faltas", "Substituir o almoxarifado", "Gerenciar transporte de carga"], "explanation": "O PCMSO é o programa médico que acompanha a saúde dos trabalhadores em relação aos riscos."}, {"title": "exames ocupacionais", "correct": "Realizar admissional, periódico, retorno, mudança de risco e demissional", "wrongs": ["Fazer apenas um exame no fim do contrato", "Exigir exame somente para supervisor", "Trocar por declaração verbal"], "explanation": "Os exames ocupacionais são a base do monitoramento médico previsto no programa."}, {"title": "acompanhamento clínico", "correct": "Identificar precocemente alterações relacionadas ao trabalho", "wrongs": ["Medir apenas pressão da máquina", "Avaliar somente o desempenho financeiro", "Eliminar a consulta médica"], "explanation": "O acompanhamento clínico ajuda a detectar doenças relacionadas ao trabalho."}, {"title": "integração com riscos", "correct": "Usar informações do ambiente para orientar a vigilância da saúde", "wrongs": ["Ignorar o PGR", "Basear-se apenas em queixas tardias", "Fazer exames sem vínculo com o trabalho"], "explanation": "O PCMSO deve dialogar com o gerenciamento de riscos ocupacionais."}, {"title": "registro médico", "correct": "Manter histórico ocupacional sob controle e confidencialidade", "wrongs": ["Divulgar dados para todos", "Guardar sem proteção", "Eliminar exames anteriores"], "explanation": "Os registros médicos ocupacionais precisam ser organizados e preservados conforme a prática ocupacional."}]}, "EPI": {"label": "EPI", "tag": "oper", "color": "#c084fc", "concepts": [{"title": "capacete", "correct": "Proteger a cabeça contra impactos e quedas de objetos", "wrongs": ["Proteger apenas contra poeira leve", "Substituir o calçado de segurança", "Servir como item decorativo"], "explanation": "O capacete é um EPI essencial para proteção craniana em áreas com risco de impacto."}, {"title": "proteção respiratória", "correct": "Reduzir a inalação de poeiras, fumos e aerossóis", "wrongs": ["Aumentar a ventilação da sala", "Substituir a exaustão", "Servir de adorno facial"], "explanation": "Respiradores adequados ajudam a evitar a exposição do trabalhador a contaminantes respiratórios."}, {"title": "proteção auditiva", "correct": "Reduzir a exposição ao ruído", "wrongs": ["Melhorar a audição em ambientes silenciosos", "Substituir o isolamento acústico", "Eliminar a necessidade de análise de ruído"], "explanation": "Protetores auriculares são usados quando o ruído ultrapassa níveis aceitáveis."}, {"title": "luvas de proteção", "correct": "Proteger as mãos contra riscos mecânicos, químicos ou térmicos", "wrongs": ["Aumentar a força manual", "Substituir a higiene das mãos", "Servir para carregar peso maior"], "explanation": "As luvas precisam ser escolhidas conforme o risco existente na tarefa."}, {"title": "CA do EPI", "correct": "Confirmar aprovação do equipamento para uso", "wrongs": ["Definir o preço de compra", "Substituir o treinamento", "Liberar uso sem análise"], "explanation": "O Certificado de Aprovação garante que o EPI foi avaliado conforme os critérios aplicáveis."}]}, "EPC": {"label": "EPC", "tag": "oper", "color": "#34d399", "concepts": [{"title": "guarda-corpo", "correct": "Proteger coletivamente contra quedas", "wrongs": ["Servir como EPI individual", "Aumentar a altura do piso", "Substituir a análise de risco"], "explanation": "O guarda-corpo é uma proteção coletiva usada principalmente em bordas e plataformas."}, {"title": "exaustão localizada", "correct": "Capturar contaminantes na fonte", "wrongs": ["Apenas circular o ar sem controle", "Trocar o produto químico por outro igual", "Pintar a área de azul"], "explanation": "A exaustão localizada reduz contaminantes no ambiente antes que atinjam os trabalhadores."}, {"title": "barreiras e isolamento", "correct": "Restringir acesso a áreas de risco", "wrongs": ["Deixar passagem livre sem critério", "Substituir a sinalização", "Aumentar a circulação em área perigosa"], "explanation": "Barreiras e isolamento ajudam a impedir exposição desnecessária aos riscos."}, {"title": "sinalização coletiva", "correct": "Orientar circulação e comportamento seguro", "wrongs": ["Substituir o treinamento", "Eliminar a necessidade de procedimentos", "Ser usada apenas para estética"], "explanation": "Sinalizações são EPCs de comunicação visual que favorecem a prevenção."}, {"title": "sistema de combate a incêndio", "correct": "Atuar coletivamente na resposta inicial ao fogo", "wrongs": ["Ser um EPI para um único trabalhador", "Depender só de improviso", "Eliminar a rota de fuga"], "explanation": "Extintores, hidrantes e alarmes são medidas coletivas relevantes no combate inicial a incêndios."}]}, "Almoxarifado 4.0": {"label": "Almoxarifado 4.0", "tag": "almox", "color": "#f59e0b", "concepts": [{"title": "RFID", "correct": "Identificar materiais por radiofrequência e sem contato visual", "wrongs": ["Ler apenas etiquetas manuscritas", "Substituir o WMS", "Controlar o ponto do funcionário"], "explanation": "A RFID acelera rastreabilidade e inventário no almoxarifado inteligente."}, {"title": "WMS", "correct": "Gerenciar armazenagem, separação e inventário do armazém", "wrongs": ["Emitir somente nota fiscal", "Substituir o transporte externo", "Ser apenas um sistema financeiro"], "explanation": "O WMS organiza a operação do armazém e melhora a acuracidade do estoque."}, {"title": "integração com ERP", "correct": "Conectar estoque, compras, produção e financeiro", "wrongs": ["Separar todos os setores", "Apagar históricos de movimentação", "Controlar apenas a estética do layout"], "explanation": "O ERP integra processos e permite que o almoxarifado fale com outras áreas da empresa."}, {"title": "inventário em tempo real", "correct": "Acompanhar saldo e movimentações com atualização contínua", "wrongs": ["Contar só no fim do ano", "Não registrar saídas", "Usar memória manual como base"], "explanation": "O almoxarifado 4.0 busca visibilidade contínua do estoque para decisão rápida."}, {"title": "slotting", "correct": "Definir a melhor posição para cada item no armazém", "wrongs": ["Empilhar sem critério", "Escolher locais por sorteio", "Guardar tudo no corredor"], "explanation": "O slotting melhora produtividade, reduz deslocamento e facilita o picking."}]}, "WMS": {"label": "WMS", "tag": "tech", "color": "#a78bfa", "concepts": [{"title": "recebimento", "correct": "Controlar entrada de materiais no sistema", "wrongs": ["Armazenar sem conferência", "Cancelar o pedido", "Enviar nota ao cliente"], "explanation": "O WMS ajuda a conferir e registrar corretamente o material recebido."}, {"title": "endereçamento", "correct": "Registrar local exato de armazenagem", "wrongs": ["Guardar sem identificação", "Misturar itens em qualquer área", "Eliminar a localização física"], "explanation": "O endereçamento permite saber onde cada item está dentro do armazém."}, {"title": "picking", "correct": "Separar itens para atender pedidos", "wrongs": ["Pintar pallets", "Medir temperatura", "Emitir boletos"], "explanation": "O WMS otimiza a separação de pedidos e reduz erros de expedição."}, {"title": "inventário cíclico", "correct": "Contar partes do estoque em ciclos frequentes", "wrongs": ["Contar tudo apenas uma vez", "Ignorar divergências", "Eliminar controles do sistema"], "explanation": "O inventário cíclico melhora acuracidade sem parar a operação por completo."}, {"title": "rastreabilidade", "correct": "Acompanhar origem, movimentação e destino do item", "wrongs": ["Conferir apenas a cor da caixa", "Guardar sem registro", "Trabalhar sem código"], "explanation": "A rastreabilidade ajuda a localizar materiais e apoiar auditorias e recalls."}]}, "ERP": {"label": "ERP", "tag": "tech", "color": "#a78bfa", "concepts": [{"title": "integração empresarial", "correct": "Unificar processos e dados de vários setores", "wrongs": ["Separar cada setor em planilhas isoladas", "Eliminar compras e estoque", "Servir apenas para relatórios de vendas"], "explanation": "O ERP integra informações e evita retrabalho entre departamentos."}, {"title": "compras e estoque", "correct": "Conectar requisições, pedidos e saldo de materiais", "wrongs": ["Fazer compra sem consumo", "Ignorar o saldo físico", "Separar o almoxarifado do restante da empresa"], "explanation": "O ERP facilita reposição e controle de materiais ao ligar compras ao estoque."}, {"title": "financeiro", "correct": "Relacionar movimentações a custos e pagamentos", "wrongs": ["Registrar só o nome do cliente", "Substituir a conferência", "Elimina o controle contábil"], "explanation": "Quando bem integrado, o ERP liga estoque, custo e finanças com mais precisão."}, {"title": "produção", "correct": "Apoiar a demanda de materiais e insumos", "wrongs": ["Bloquear a emissão de ordens", "Evitar programação", "Tratar produção como algo isolado"], "explanation": "O ERP auxilia a produção com informações confiáveis sobre materiais e disponibilidade."}, {"title": "dados centralizados", "correct": "Reduzir duplicidade e melhorar decisão", "wrongs": ["Criar versões diferentes do mesmo dado", "Eliminar relatórios", "Desorganizar histórico"], "explanation": "A centralização de dados melhora a consistência das informações da empresa."}]}, "RFID": {"label": "RFID", "tag": "tech", "color": "#a78bfa", "concepts": [{"title": "tag", "correct": "Armazenar a identificação do item por radiofrequência", "wrongs": ["Ser apenas um papel colado", "Substituir o estoque", "Medir ruído"], "explanation": "A tag RFID é o elemento que guarda as informações a serem lidas pelo sistema."}, {"title": "leitor", "correct": "Capturar os dados transmitidos pela etiqueta", "wrongs": ["Impedir a leitura", "Servir como prateleira", "Trocar o item de lugar"], "explanation": "O leitor interpreta as informações da tag e as envia ao sistema."}, {"title": "antena", "correct": "Permitir comunicação entre etiqueta e leitor", "wrongs": ["Esconder o item", "Fazer o transporte", "Emitir nota fiscal"], "explanation": "A antena é parte essencial da comunicação por radiofrequência."}, {"title": "leitura sem linha de visão", "correct": "Identificar itens sem apontar o leitor diretamente", "wrongs": ["Exigir contato manual", "Funcionar apenas com luz forte", "Depender de senha no papel"], "explanation": "Uma das grandes vantagens da RFID é a leitura sem contato visual direto."}, {"title": "rastreamento em massa", "correct": "Ler vários itens ao mesmo tempo", "wrongs": ["Ler apenas um item por vez", "Substituir o banco de dados", "Trabalhar só com código de barras"], "explanation": "A RFID acelera inventários e conferências porque pode ler múltiplas etiquetas simultaneamente."}]}, "Logística": {"label": "Logística", "tag": "log", "color": "#f97316", "concepts": [{"title": "PEPS/FIFO", "correct": "Usar primeiro o material que entrou primeiro", "wrongs": ["Guardar os mais novos na frente", "Deixar itens vencerem no fundo", "Selecionar materiais ao acaso"], "explanation": "PEPS ou FIFO é essencial para evitar vencimento e obsolescência."}, {"title": "cross-docking", "correct": "Transferir mercadorias com pouca ou nenhuma armazenagem", "wrongs": ["Estocar por longos períodos", "Comprar sem receber", "Misturar expedição com limpeza"], "explanation": "O cross-docking reduz o tempo de permanência da carga no armazém."}, {"title": "picking", "correct": "Separar pedidos com agilidade e precisão", "wrongs": ["Receber sem conferir", "Pintar paletes", "Fazer inventário anual"], "explanation": "O picking é uma atividade crítica para atender pedidos corretamente."}, {"title": "fluxo de materiais", "correct": "Organizar a movimentação da entrada até a saída", "wrongs": ["Ocultar o caminho da carga", "Deixar tudo parado", "Evitar padronização"], "explanation": "Um bom fluxo de materiais reduz tempo, retrabalho e risco de acidentes."}, {"title": "5S", "correct": "Promover organização, limpeza e padronização", "wrongs": ["Guardar tudo sem critério", "Aumentar o desperdício", "Misturar sucata com itens de uso"], "explanation": "O 5S apoia a eficiência e a disciplina visual no almoxarifado."}]}, "Curva ABC": {"label": "Curva ABC", "tag": "log", "color": "#f97316", "concepts": [{"title": "classe A", "correct": "Itens de maior valor e maior prioridade de controle", "wrongs": ["Itens sem relevância", "Somente itens pequenos", "Materiais sem rastreio"], "explanation": "A classe A concentra poucos itens de alto impacto financeiro ou operacional."}, {"title": "classe B", "correct": "Itens de importância intermediária", "wrongs": ["Os mais baratos de todos", "Somente sobressalentes críticos", "Materiais sem giro"], "explanation": "A classe B fica entre A e C em valor e prioridade de gestão."}, {"title": "classe C", "correct": "Itens de menor valor unitário e grande quantidade", "wrongs": ["Os mais estratégicos e caros", "Somente itens proibidos", "Materiais de laboratório"], "explanation": "A classe C geralmente exige controle menos rigoroso do que A, mas ainda precisa de gestão."}, {"title": "priorização", "correct": "Direcionar esforços ao que gera maior impacto", "wrongs": ["Tratar todos os itens exatamente igual", "Focar só no item mais barato", "Eliminar análises"], "explanation": "A Curva ABC ajuda a decidir onde vale mais investir controle e atenção."}, {"title": "valor de consumo", "correct": "Classificar conforme consumo e relevância", "wrongs": ["Separar por cor da caixa", "Usar somente tamanho", "Escolher por ordem alfabética"], "explanation": "A análise ABC normalmente considera valor e consumo para definir prioridades."}]}, "PEPS/FIFO": {"label": "PEPS/FIFO", "tag": "log", "color": "#f97316", "concepts": [{"title": "primeiro que entra", "correct": "Ser o primeiro a sair do estoque", "wrongs": ["Ficar sempre no fundo", "Ser eliminado do controle", "Sair por sorteio"], "explanation": "FIFO significa first in, first out, muito usado em materiais com validade."}, {"title": "validade", "correct": "Evitar vencimento de produtos perecíveis", "wrongs": ["Ignorar prazos", "Aumentar o tempo de armazenagem sem controle", "Misturar lotes sem registro"], "explanation": "PEPS ajuda a reduzir perdas por vencimento e obsolescência."}, {"title": "rotação de estoque", "correct": "Promover saída ordenada dos itens", "wrongs": ["Bloquear movimentações", "Guardar tudo indefinidamente", "Desconsiderar o lote"], "explanation": "A rotação correta evita produtos parados por tempo excessivo."}, {"title": "lote mais antigo", "correct": "Ter prioridade de uso ou expedição", "wrongs": ["Ficar sempre por último", "Ser descartado automaticamente", "Não precisar de identificação"], "explanation": "Quando o estoque é organizado por FIFO, o lote mais antigo recebe prioridade."}, {"title": "obsolescência", "correct": "Reduzir risco de material ficar ultrapassado", "wrongs": ["Aumentar a perda", "Eliminar o código de barras", "Substituir o inventário"], "explanation": "FIFO ajuda a evitar que itens fiquem velhos ou fora de uso."}]}, "Inventário": {"label": "Inventário", "tag": "log", "color": "#f97316", "concepts": [{"title": "acuracidade", "correct": "Comparar o estoque físico com o saldo registrado", "wrongs": ["Calcular frete", "Medir ruído do galpão", "Contar somente itens novos"], "explanation": "A acuracidade mostra o quanto o estoque real coincide com o sistema."}, {"title": "inventário geral", "correct": "Contagem completa em um período definido", "wrongs": ["Separar somente itens caros", "Ignorar divergências", "Substituir o WMS"], "explanation": "O inventário geral costuma ser mais amplo e pode exigir parada operacional."}, {"title": "inventário cíclico", "correct": "Contagem parcial e frequente de grupos de itens", "wrongs": ["Contagem só anual", "Não validar saldo", "Eliminar conferência"], "explanation": "O inventário cíclico ajuda a manter o controle sempre atualizado."}, {"title": "ajuste de estoque", "correct": "Corrigir divergências após conferência", "wrongs": ["Aumentar saldo sem prova", "Apagar o histórico", "Cancelar pedidos antigos"], "explanation": "Após apuração, o estoque pode precisar de ajuste documentado e justificado."}, {"title": "divergência", "correct": "Diferença entre o físico e o sistema", "wrongs": ["Semelhança entre lotes", "Cálculo de vendas", "Tipo de embalagem"], "explanation": "Divergências indicam falhas de controle, perdas, erros de lançamento ou avarias."}]}, "Endereçamento": {"label": "Endereçamento", "tag": "log", "color": "#f97316", "concepts": [{"title": "localização do item", "correct": "Definir exatamente onde o material está armazenado", "wrongs": ["Ocultar o produto", "Guardar sem identificação", "Mover sem registro"], "explanation": "O endereçamento permite localizar rapidamente cada item no armazém."}, {"title": "codificação", "correct": "Criar um padrão de identificação para posições", "wrongs": ["Escolher nomes aleatórios", "Usar apelidos informais", "Eliminar etiquetas"], "explanation": "A codificação padroniza áreas, ruas, blocos e posições."}, {"title": "zona", "correct": "Separar o armazém por áreas funcionais", "wrongs": ["Misturar tudo no mesmo espaço", "Ignorar o layout", "Trocar placas a cada dia"], "explanation": "O zoneamento melhora organização e facilita a separação de materiais."}, {"title": "picking rápido", "correct": "Reduzir tempo de busca e deslocamento", "wrongs": ["Aumentar caminhada desnecessária", "Esconder itens de alto giro", "Sair do padrão"], "explanation": "Um bom endereçamento contribui diretamente para operações mais ágeis."}, {"title": "traceabilidade física", "correct": "Saber onde o item entrou, está e sai", "wrongs": ["Usar apenas memória oral", "Não registrar o percurso", "Desconsiderar o lote"], "explanation": "O endereçamento funciona melhor quando integra rastreio e histórico do material."}]}};
+
+const QUESTION_STYLES = [
+  ({cat, topic}) => `Na ${cat}, qual alternativa melhor descreve ${topic}?`,
+  ({cat, topic}) => `Assinale a opção correta sobre ${topic} no contexto de ${cat}.`,
+  ({cat, topic}) => `Em relação a ${topic}, marque a alternativa mais adequada.`,
+  ({cat, topic}) => `Qual é a finalidade de ${topic} em uma aplicação de ${cat}?`,
+  ({cat, topic}) => `No ambiente de ${cat}, ${topic} está diretamente relacionado a:`,
+  ({cat, topic}) => `A interpretação correta de ${topic} é:`,
+  ({cat, topic}) => `Entre as alternativas, escolha a que melhor representa ${topic}.`,
+  ({cat, topic}) => `Uma prática segura ou correta ligada a ${topic} é:`,
+  ({cat, topic}) => `Quando falamos de ${topic}, estamos tratando de:`,
+  ({cat, topic}) => `A aplicação de ${topic} contribui principalmente para:`,
+  ({cat, topic}) => `A medida mais apropriada em ${cat} relacionada a ${topic} é:`,
+  ({cat, topic}) => `Qual cenário exemplifica ${topic} de forma correta?`,
+  ({cat, topic}) => `Em um processo de ${cat}, ${topic} serve para:`,
+  ({cat, topic}) => `A resposta correta sobre ${topic} é:`,
+  ({cat, topic}) => `A melhor descrição para ${topic} dentro de ${cat} é:`,
+  ({cat, topic}) => `Se a empresa adota ${topic}, ela busca:`,
+  ({cat, topic}) => `Qual alternativa se relaciona diretamente com ${topic}?`,
+  ({cat, topic}) => `Em termos práticos, ${topic} ajuda a:`,
+  ({cat, topic}) => `No conteúdo de ${cat}, ${topic} corresponde a:`,
+  ({cat, topic}) => `A opção correta ao pensar em ${topic} é:`
+];
+
+
+const LS_RANK = "almox_4_ranking_v2";
+const LS_LAST = "almox_4_last_v2";
+
+const state = {
+  questionCount: 10,
+  timerMinutes: 0,
+  selectedCats: Object.keys(BANK_DATA),
+  mixMode: true,
+  questions: [],
+  index: 0,
+  answers: [],
+  score: { good: 0, bad: 0 },
+  timerLeft: 0,
+  timerHandle: null,
+  startedAt: 0,
+  participant: "",
+};
+
+function shuffle(arr){
+  const a = [...arr];
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random() * (i+1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function fmtTime(sec){
+  const m = Math.floor(sec/60).toString().padStart(2,'0');
+  const s = Math.floor(sec%60).toString().padStart(2,'0');
+  return `${m}:${s}`;
+}
+
+function loadRanking(){
+  try { return JSON.parse(localStorage.getItem(LS_RANK) || "[]"); }
+  catch { return []; }
+}
+
+function saveRanking(entry){
+  const ranking = loadRanking();
+  ranking.push(entry);
+  ranking.sort((a,b) => (b.score - a.score) || (b.good - a.good) || (a.timeUsed - b.timeUsed));
+  localStorage.setItem(LS_RANK, JSON.stringify(ranking.slice(0,10)));
+}
+
+function renderRanking(){
+  const ranking = loadRanking();
+  document.getElementById("rankingCount").textContent = ranking.length;
+  const html = ranking.length
+    ? ranking.map((r, i)=>`
+        <div class="rank-item">
+          <strong>#${i+1} ${escapeHtml(r.name || "Participante")}</strong>
+          <div class="muted">${r.score}% • ${r.good}/${r.total} • ${r.timeLabel} • ${r.date}</div>
+        </div>
+      `).join("")
+    : `<div class="rank-item muted">Nenhum resultado salvo ainda.</div>`;
+  document.getElementById("rankingPreview").innerHTML = html;
+  document.getElementById("rankingList").innerHTML = html;
+}
+
+function escapeHtml(text){
+  return String(text)
+    .replaceAll("&","&amp;")
+    .replaceAll("<","&lt;")
+    .replaceAll(">","&gt;")
+    .replaceAll('"',"&quot;")
+    .replaceAll("'","&#39;");
+}
+
+function makeBank(selectedKeys){
+  const bank = [];
+  const keys = state.mixMode ? shuffle(selectedKeys) : [...selectedKeys];
+  keys.forEach(key => {
+    const cat = BANK_DATA[key];
+    cat.concepts.forEach((concept, conceptIndex) => {
+      const styleSet = state.mixMode ? shuffle(QUESTION_STYLES) : QUESTION_STYLES;
+      styleSet.forEach((styleFn, styleIndex) => {
+        const options = shuffle([concept.correct, ...concept.wrongs]);
+        bank.push({
+          id: `${key}-${conceptIndex}-${styleIndex}`,
+          category: key,
+          categoryLabel: cat.label,
+          color: cat.color,
+          topic: concept.title,
+          question: styleFn({cat: cat.label, topic: concept.title}),
+          options,
+          correctIndex: options.indexOf(concept.correct),
+          explanation: concept.explanation,
+        });
+      });
+    });
+  });
+  return state.mixMode ? shuffle(bank) : bank;
+}
+
+function setCount(value){
+  state.questionCount = value;
+  document.querySelectorAll("#countButtons .btn").forEach(btn => btn.classList.toggle("selected", Number(btn.dataset.count) === value));
+}
+
+function setTimer(minutes){
+  state.timerMinutes = minutes;
+  document.querySelectorAll("#timerButtons .btn").forEach(btn => btn.classList.toggle("selected", Number(btn.dataset.time) === minutes));
+}
+
+function selectAllCategories(){
+  state.selectedCats = Object.keys(BANK_DATA);
+  renderCategoryChips();
+  updateBankPreview();
+}
+
+function clearCategories(){
+  state.selectedCats = [];
+  renderCategoryChips();
+  updateBankPreview();
+}
+
+function toggleCategory(key){
+  if(state.selectedCats.includes(key)){
+    state.selectedCats = state.selectedCats.filter(x => x !== key);
+  }else{
+    state.selectedCats.push(key);
+  }
+  renderCategoryChips();
+  updateBankPreview();
+}
+
+function toggleMixMode(){
+  state.mixMode = !state.mixMode;
+  document.getElementById("mixBtn").textContent = `Mescla automática: ${state.mixMode ? "ligada" : "desligada"}`;
+  document.getElementById("mixBtn").classList.toggle("selected", state.mixMode);
+}
+
+function renderCategoryChips(){
+  const area = document.getElementById("categoryChips");
+  area.innerHTML = Object.entries(BANK_DATA).map(([key, cat]) => {
+    const active = state.selectedCats.includes(key);
+    return `
+      <button class="chip ${active ? "active" : ""}" style="--cat-color:${cat.color}" onclick="toggleCategory('${key}')">
+        <span class="dot"></span>${cat.label}
+      </button>
+    `;
+  }).join("");
+}
+
+function updateBankPreview(){
+  const count = state.selectedCats.reduce((sum, key) => sum + BANK_DATA[key].concepts.length * QUESTION_STYLES.length, 0);
+  document.getElementById("bankCount").textContent = `${count}+`;
+  document.getElementById("bankPreview").textContent = state.selectedCats.length
+    ? `Você tem ${count} questões disponíveis nas categorias selecionadas.`
+    : "Selecione pelo menos uma categoria.";
+  const pct = Math.min(100, count / 2000 * 100);
+  document.getElementById("bankBar").style.width = `${pct}%`;
+}
+
+function renderLiveStats(){
+  const box = document.getElementById("liveCategoryStats");
+  if(!state.questions.length){
+    box.innerHTML = `<div class="muted">Os indicadores vão aparecer durante o simulado.</div>`;
+    return;
+  }
+  const groups = {};
+  state.questions.forEach((q, idx) => {
+    if(!groups[q.category]) groups[q.category] = { total:0, good:0, bad:0, color:q.color, label:q.categoryLabel };
+    groups[q.category].total += 1;
+    const ans = state.answers[idx];
+    if(ans && ans.correct) groups[q.category].good += 1;
+    else if(ans) groups[q.category].bad += 1;
+  });
+  box.innerHTML = Object.entries(groups).map(([k, g]) => {
+    const pct = g.total ? Math.round((g.good/g.total)*100) : 0;
+    return `
+      <div class="rank-item">
+        <div style="display:flex;justify-content:space-between;gap:8px"><strong>${g.label}</strong><span>${pct}%</span></div>
+        <div class="bar-cat" style="margin-top:8px;--cat-color:${g.color}"><span style="width:${pct}%"></span></div>
+        <div class="muted" style="margin-top:6px">${g.good} corretas • ${g.bad} erradas</div>
+      </div>
+    `;
+  }).join("");
+}
+
+function startQuiz(){
+  const name = document.getElementById("playerName").value.trim();
+  state.participant = name || "Participante";
+  if(!state.selectedCats.length){
+    alert("Selecione ao menos uma categoria.");
+    return;
+  }
+  state.questions = makeBank(state.selectedCats);
+  state.questions = state.questions.slice(0, Math.min(state.questionCount, state.questions.length));
+  state.index = 0;
+  state.answers = [];
+  state.score = { good: 0, bad: 0 };
+  state.startedAt = Date.now();
+  state.timerLeft = state.timerMinutes ? state.timerMinutes * 60 : 0;
+
+  document.getElementById("quizArea").style.display = "grid";
+  document.getElementById("resultsArea").classList.add("hidden");
+  document.getElementById("quizArea").scrollIntoView({behavior:"smooth", block:"start"});
+
+  if(state.timerHandle) clearInterval(state.timerHandle);
+  if(state.timerMinutes){
+    updateTimer();
+    state.timerHandle = setInterval(() => {
+      state.timerLeft -= 1;
+      updateTimer();
+      if(state.timerLeft <= 0){
+        finishQuiz(true);
+      }
+    }, 1000);
+  } else {
+    document.getElementById("timerDisplay").textContent = "--:--";
+  }
+
+  renderQuestion();
+  renderLiveStats();
+}
+
+function updateTimer(){
+  document.getElementById("timerDisplay").textContent = state.timerMinutes ? fmtTime(Math.max(0, state.timerLeft)) : "--:--";
+}
+
+function renderQuestion(){
+  const q = state.questions[state.index];
+  document.getElementById("qCounter").textContent = `Questão ${state.index+1}/${state.questions.length}`;
+  document.getElementById("currentCategoryPill").textContent = q.categoryLabel;
+  document.getElementById("currentCategoryPill").style.setProperty("--cat-color", q.color);
+  document.getElementById("progressBar").style.width = `${(state.index / state.questions.length) * 100}%`;
+  document.getElementById("questionText").textContent = q.question;
+  document.getElementById("goodCount").textContent = state.score.good;
+  document.getElementById("badCount").textContent = state.score.bad;
+  document.getElementById("nextBtn").disabled = true;
+
+  const area = document.getElementById("optionsArea");
+  const letters = ["A","B","C","D"];
+  area.innerHTML = q.options.map((opt, idx) => `
+    <button class="opt" onclick="selectOption(${idx})" data-index="${idx}">
+      <span class="letter">${letters[idx]}</span>
+      <span>${escapeHtml(opt)}</span>
+    </button>
+  `).join("");
+}
+
+function selectOption(idx){
+  const q = state.questions[state.index];
+  const buttons = [...document.querySelectorAll(".opt")];
+  buttons.forEach(b => b.disabled = true);
+  buttons[idx].classList.add("selected");
+  const correct = idx === q.correctIndex;
+  if(correct){
+    state.score.good += 1;
+    buttons[idx].classList.add("correct");
+  }else{
+    state.score.bad += 1;
+    buttons[idx].classList.add("wrong");
+    buttons[q.correctIndex].classList.add("correct");
+  }
+  state.answers[state.index] = {
+    question: q.question,
+    category: q.categoryLabel,
+    selected: idx,
+    correctIndex: q.correctIndex,
+    correct,
+    options: q.options,
+    explanation: q.explanation,
+  };
+  document.getElementById("goodCount").textContent = state.score.good;
+  document.getElementById("badCount").textContent = state.score.bad;
+  document.getElementById("nextBtn").disabled = false;
+}
+
+function nextQuestion(){
+  if(state.index >= state.questions.length - 1){
+    finishQuiz(false);
+    return;
+  }
+  state.index += 1;
+  renderQuestion();
+  renderLiveStats();
+}
+
+function skipQuestion(){
+  if(!state.answers[state.index]){
+    state.answers[state.index] = {
+      question: state.questions[state.index].question,
+      category: state.questions[state.index].categoryLabel,
+      selected: null,
+      correctIndex: state.questions[state.index].correctIndex,
+      correct: false,
+      options: state.questions[state.index].options,
+      explanation: state.questions[state.index].explanation,
+      skipped: true
+    };
+    state.score.bad += 1;
+  }
+  if(state.index >= state.questions.length - 1){
+    finishQuiz(false);
+  }else{
+    state.index += 1;
+    renderQuestion();
+    renderLiveStats();
+  }
+}
+
+function finishQuiz(fromTimer){
+  if(state.timerHandle) clearInterval(state.timerHandle);
+
+  for(let i = 0; i < state.questions.length; i++){
+    if(!state.answers[i]){
+      state.answers[i] = {
+        question: state.questions[i].question,
+        category: state.questions[i].categoryLabel,
+        selected: null,
+        correctIndex: state.questions[i].correctIndex,
+        correct: false,
+        options: state.questions[i].options,
+        explanation: state.questions[i].explanation,
+        skipped: true
+      };
+    }
+  }
+
+  const total = state.questions.length;
+  const good = state.score.good;
+  const bad = total - good;
+  const score = total ? Math.round((good / total) * 100) : 0;
+  const elapsed = state.timerMinutes ? (state.timerMinutes * 60 - Math.max(0, state.timerLeft)) : Math.floor((Date.now() - state.startedAt)/1000);
+  const timeLabel = fmtTime(elapsed);
+  const date = new Date().toLocaleDateString("pt-BR");
+
+  document.getElementById("quizArea").style.display = "none";
+  document.getElementById("resultsArea").classList.remove("hidden");
+  document.getElementById("resultsArea").scrollIntoView({behavior:"smooth", block:"start"});
+
+  document.getElementById("finalScore").textContent = `${score}%`;
+  document.getElementById("finalGood").textContent = good;
+  document.getElementById("finalBad").textContent = bad;
+  document.getElementById("finalTime").textContent = timeLabel;
+
+  const pass = score >= 70;
+  const note = pass
+    ? `Aprovado com ${score}%. Você atingiu o desempenho mínimo para o certificado.`
+    : `Você marcou ${score}%. Para o certificado, é preciso atingir pelo menos 70%.`;
+  document.getElementById("passMsg").textContent = fromTimer
+    ? `${note} O tempo acabou automaticamente.`
+    : note;
+
+  saveRanking({
+    name: state.participant,
+    score,
+    good,
+    total,
+    timeUsed: elapsed,
+    timeLabel,
+    date,
+    mode: state.mixMode ? "Mesclado" : "Selecionado"
+  });
+
+  renderRanking();
+  renderReview();
+  renderCertificate(score, date);
+
+  localStorage.setItem(LS_LAST, JSON.stringify({
+    name: state.participant,
+    score,
+    good,
+    total,
+    timeLabel,
+    date
+  }));
+}
+
+function renderReview(){
+  const list = document.getElementById("reviewList");
+  list.innerHTML = state.answers.map((a, i) => {
+    const letters = ["A","B","C","D"];
+    const safe = a.options.map((x, idx) => `
+      <div class="review-item" style="border-color:${idx===a.correctIndex ? "rgba(34,197,94,.55)" : idx===a.selected && !a.correct ? "rgba(239,68,68,.55)" : "var(--line)"}">
+        <strong>${letters[idx]}</strong> ${escapeHtml(x)}
+        ${idx===a.correctIndex ? '<span class="muted"> • correta</span>' : ''}
+        ${idx===a.selected && !a.correct ? '<span class="muted"> • sua resposta</span>' : ''}
+      </div>
+    `).join("");
+    return `
+      <div class="review-card">
+        <strong>${i+1}. [${escapeHtml(a.category)}] ${escapeHtml(a.question)}</strong>
+        <div class="muted" style="margin-top:6px">${a.correct ? "Resposta correta" : a.skipped ? "Questão pulada" : "Resposta incorreta"}</div>
+        <div class="grid" style="margin-top:10px">${safe}</div>
+        <div class="explain">${escapeHtml(a.explanation)}</div>
+      </div>
+    `;
+  }).join("");
+}
+
+function renderCertificate(score, date){
+  const panel = document.getElementById("certificatePanel");
+  const pass = score >= 70;
+  panel.classList.toggle("hidden", !pass);
+  document.getElementById("certName").textContent = state.participant || "Participante";
+  document.getElementById("certScore").textContent = `${score}%`;
+  document.getElementById("certDate").textContent = date;
+  document.getElementById("certMode").textContent = state.mixMode ? "Mesclado" : "Selecionado";
+}
+
+function showCertificate(){
+  document.getElementById("certificatePanel").classList.remove("hidden");
+  document.getElementById("certificatePanel").scrollIntoView({behavior:"smooth", block:"start"});
+}
+
+function showReview(){
+  document.getElementById("reviewPanel").classList.remove("hidden");
+  document.getElementById("reviewPanel").scrollIntoView({behavior:"smooth", block:"start"});
+}
+
+function toggleReviewPanel(){
+  const panel = document.getElementById("reviewPanel");
+  panel.classList.toggle("hidden");
+  if(!panel.classList.contains("hidden")) panel.scrollIntoView({behavior:"smooth", block:"start"});
+}
+
+function restartQuiz(){
+  state.questions = [];
+  state.index = 0;
+  state.answers = [];
+  state.score = { good:0, bad:0 };
+  document.getElementById("resultsArea").classList.add("hidden");
+  document.getElementById("quizArea").style.display = "none";
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+
+function restartToHome(){
+  if(state.timerHandle) clearInterval(state.timerHandle);
+  document.getElementById("resultsArea").classList.add("hidden");
+  document.getElementById("quizArea").style.display = "none";
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+
+function init(){
+  renderCategoryChips();
+  updateBankPreview();
+  renderRanking();
+  document.getElementById("bankCount").textContent = "2400+";
+  document.getElementById("mixBtn").classList.add("selected");
+  document.getElementById("bankPreview").textContent = "Selecione as categorias e clique em iniciar para gerar o simulado.";
+  const last = localStorage.getItem(LS_LAST);
+  if(last){
+    try{
+      const data = JSON.parse(last);
+      document.getElementById("playerName").value = data.name || "";
+    }catch{}
+  }
+}
+window.addEventListener("load", init);
+</script>
+</body>
+</html>
